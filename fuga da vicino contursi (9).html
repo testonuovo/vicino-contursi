@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fuga da Contursi - Gioco dei Dinosauri</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #2c1810, #4a2c1a);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+        }
+        h1{
+        color:green;
+        }
+        
+        .game-container {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 15px;
+            border: 3px solid #8B4513;
+            position: relative;
+            max-width: 90vw;
+        }
+        
+        canvas {
+            border: 3px solid #654321;
+            border-radius: 10px;
+            background: #87CEEB;
+            display: block;
+            max-width: 100%;
+            height: auto;
+        }
+        
+        .controls-info {
+            margin: 15px 0;
+            font-size: 14px;
+            color: #FFD700;
+        }
+        
+        .mobile-controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .control-btn {
+            background: linear-gradient(145deg, #4a4a4a, #2a2a2a);
+            border: 2px solid #666;
+            border-radius: 15px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 15px 20px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.1s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            min-width: 60px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .control-btn:active {
+            background: linear-gradient(145deg, #2a2a2a, #4a4a4a);
+            transform: translateY(2px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .control-btn.pressed {
+            background: linear-gradient(145deg, #FFD700, #FFA500);
+            color: #000;
+            border-color: #FFD700;
+        }
+        
+        .jump-btn {
+            background: linear-gradient(145deg, #228B22, #006400);
+            border-color: #32CD32;
+        }
+        
+        .jump-btn:active, .jump-btn.pressed {
+            background: linear-gradient(145deg, #32CD32, #228B22);
+        }
+        
+        .score {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #FFD700;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(139, 69, 19, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            border: 3px solid #FFD700;
+            text-align: center;
+            display: none;
+            z-index: 10;
+        }
+        
+        .restart-btn {
+            background: #228B22;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background 0.3s;
+        }
+        
+        .restart-btn:hover {
+            background: #32CD32;
+        }
+        
+        .keyboard-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 10px 0;
+            flex-wrap: wrap;
+        }
+        
+        .key-indicator {
+            background: #333;
+            border: 2px solid #666;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 12px;
+            color: #ccc;
+            transition: all 0.1s;
+        }
+        
+        .key-indicator.active {
+            background: #FFD700;
+            color: #000;
+            border-color: #FFA500;
+            transform: scale(1.1);
+        }
+        
+        @media (max-width: 600px) {
+            canvas {
+                width: 100%;
+                height: 250px;
+            }
+            
+            .control-btn {
+                min-width: 50px;
+                min-height: 50px;
+                font-size: 16px;
+                padding: 10px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🦕 fuga da vicino contursi 🏃‍♂️</h1>
+        <div class="score">Livello: <span id="level">1</span> | Punteggio: <span id="score">0</span> | Vite: <span id="lives">3</span></div>
+        <canvas id="gameCanvas" width="800" height="400"></canvas>
+        
+        <div class="controls-info">
+            <div class="keyboard-controls">
+                <div class="key-indicator" id="leftKey">← A Sinistra</div>
+                <div class="key-indicator" id="rightKey">→ D Destra</div>
+                <div class="key-indicator" id="spaceKey">SPAZIO W Salta</div>
+                <div class="key-indicator" id="shootKey">X Z Spara</div>
+            </div>
+            Spara ai dinosauri e scappa dalle grotte ancestrali di vicino contursi
+        </div>
+        
+        <div class="mobile-controls">
+            <button class="control-btn" id="leftBtn">←</button>
+            <button class="control-btn jump-btn" id="jumpBtn">SALTA</button>
+            <button class="control-btn" id="rightBtn">→</button>
+            <button class="control-btn" id="shootBtn" style="background: linear-gradient(145deg, #DC143C, #8B0000); border-color: #FF1493;">🔫 SPARA</button>
+        </div>
+        
+        <div class="game-over" id="gameOver">
+            <h2>Game Over!</h2>
+            <p>I dinosauri ti hanno catturato!</p>
+            <p>Punteggio finale: <span id="finalScore">0</span></p>
+            <button class="restart-btn" onclick="restartGame()">Riprova</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Variabili globali del gioco
+        let score = 0;
+        let lives = 3;
+        let gameRunning = true;
+        let keys = {};
+        let currentLevel = 1;
+        let levelScore = 0;
+        let maxLevel = 9;
+        
+        // Riferimenti ai controlli
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const jumpBtn = document.getElementById('jumpBtn');
+        const shootBtn = document.getElementById('shootBtn');
+        const leftKey = document.getElementById('leftKey');
+        const rightKey = document.getElementById('rightKey');
+        const spaceKey = document.getElementById('spaceKey');
+        const shootKey = document.getElementById('shootKey');
+        
+        // Giocatore
+        let player = {
+            x: 100,
+            y: 300,
+            width: 25,
+            height: 35,
+            velocityY: 0,
+            onGround: true,
+            speed: 6,
+            direction: 1 // 1 = destra, -1 = sinistra
+        };
+        
+        // Array dei dinosauri
+        let dinosaurs = [];
+        let lastDinoSpawn = 0;
+        
+        // Array dei proiettili
+        let bullets = [];
+        let lastShot = 0;
+        
+        // Configurazioni dei livelli
+        const levelConfigs = {
+            1: { name: "Grotte di Contursi", dinoSpeed: 1.5, spawnRate: 3000, dinoCount: 1, bgColor: '#87CEEB', terrainColor: '#228B22' },
+            2: { name: "Valle Profonda", dinoSpeed: 2.0, spawnRate: 2500, dinoCount: 1, bgColor: '#4682B4', terrainColor: '#32CD32' },
+            3: { name: "Foresta Ancestrale", dinoSpeed: 2.5, spawnRate: 2000, dinoCount: 2, bgColor: '#2F4F4F', terrainColor: '#228B22' },
+            4: { name: "Canyon Rosso", dinoSpeed: 3.0, spawnRate: 1800, dinoCount: 2, bgColor: '#CD853F', terrainColor: '#A0522D' },
+            5: { name: "Deserto Preistorico", dinoSpeed: 3.5, spawnRate: 1500, dinoCount: 2, bgColor: '#F4A460', terrainColor: '#D2691E' },
+            6: { name: "Vulcano Attivo", dinoSpeed: 4.0, spawnRate: 1200, dinoCount: 3, bgColor: '#8B0000', terrainColor: '#A0522D' },
+            7: { name: "Ghiacciai Eterni", dinoSpeed: 4.5, spawnRate: 1000, dinoCount: 3, bgColor: '#B0E0E6', terrainColor: '#708090' },
+            8: { name: "Tempesta Finale", dinoSpeed: 5.0, spawnRate: 800, dinoCount: 4, bgColor: '#2F2F2F', terrainColor: '#696969' },
+            9: { name: "Fuga Definitiva", dinoSpeed: 6.0, spawnRate: 600, dinoCount: 5, bgColor: '#000000', terrainColor: '#8B4513' }
+        };
+        
+        // Array delle grotte
+        let caves = [
+            {x: 200, y: 200, width: 100, height: 80},
+            {x: 400, y: 180, width: 120, height: 100},
+            {x: 600, y: 220, width: 90, height: 70}
+        ];
+        
+        // Funzioni per i controlli touch
+        function handleTouchStart(action) {
+            keys[action] = true;
+            updateKeyIndicators();
+        }
+        
+        function handleTouchEnd(action) {
+            keys[action] = false;
+            updateKeyIndicators();
+        }
+        
+        function updateKeyIndicators() {
+            leftKey.classList.toggle('active', keys['ArrowLeft']);
+            rightKey.classList.toggle('active', keys['ArrowRight']);
+            spaceKey.classList.toggle('active', keys[' ']);
+            shootKey.classList.toggle('active', keys['x']);
+            
+            leftBtn.classList.toggle('pressed', keys['ArrowLeft']);
+            rightBtn.classList.toggle('pressed', keys['ArrowRight']);
+            jumpBtn.classList.toggle('pressed', keys[' ']);
+            shootBtn.classList.toggle('pressed', keys['x']);
+        }
+        
+        // Sistema di controlli migliorato
+        function setupButton(button, keyCode) {
+            let isPressed = false;
+            
+            // Mouse events
+            button.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                isPressed = true;
+                keys[keyCode] = true;
+                updateKeyIndicators();
+            });
+            
+            button.addEventListener('mouseup', (e) => {
+                e.preventDefault();
+                isPressed = false;
+                keys[keyCode] = false;
+                updateKeyIndicators();
+            });
+            
+            button.addEventListener('mouseleave', (e) => {
+                if (isPressed) {
+                    isPressed = false;
+                    keys[keyCode] = false;
+                    updateKeyIndicators();
+                }
+            });
+            
+            // Touch events
+            button.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                isPressed = true;
+                keys[keyCode] = true;
+                updateKeyIndicators();
+            });
+            
+            button.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                isPressed = false;
+                keys[keyCode] = false;
+                updateKeyIndicators();
+            });
+            
+            button.addEventListener('touchcancel', (e) => {
+                e.preventDefault();
+                isPressed = false;
+                keys[keyCode] = false;
+                updateKeyIndicators();
+            });
+        }
+        
+        // Configura tutti i pulsanti
+        setupButton(leftBtn, 'ArrowLeft');
+        setupButton(rightBtn, 'ArrowRight');
+        setupButton(jumpBtn, ' ');
+        setupButton(shootBtn, 'x');
+        
+        // Funzione per disegnare lo sfondo
+        function drawBackground() {
+            const config = levelConfigs[currentLevel];
+            
+            // Cielo
+            ctx.fillStyle = config.bgColor;
+            ctx.fillRect(0, 0, canvas.width, 200);
+            
+            // Nome del livello
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(config.name, canvas.width / 2, 30);
+            ctx.textAlign = 'left';
+            
+            // Montagne
+            ctx.fillStyle = '#8B7355';
+            ctx.beginPath();
+            ctx.moveTo(0, 200);
+            ctx.lineTo(150, 150);
+            ctx.lineTo(300, 180);
+            ctx.lineTo(450, 140);
+            ctx.lineTo(600, 170);
+            ctx.lineTo(800, 160);
+            ctx.lineTo(800, 200);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Terreno
+            ctx.fillStyle = config.terrainColor;
+            ctx.fillRect(0, 335, canvas.width, 65);
+            
+            // Base rocciosa
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(0, 360, canvas.width, 40);
+        }
+        
+        // Funzione per disegnare le grotte
+        function drawCaves() {
+            caves.forEach(cave => {
+                // Roccia della grotta
+                ctx.fillStyle = '#696969';
+                ctx.fillRect(cave.x, cave.y, cave.width, cave.height);
+                
+                // Entrata della grotta
+                ctx.fillStyle = '#000000';
+                ctx.beginPath();
+                ctx.arc(cave.x + cave.width/2, cave.y + cave.height/2, 30, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Dettagli roccia
+                ctx.fillStyle = '#A9A9A9';
+                ctx.fillRect(cave.x + 10, cave.y + 10, cave.width - 20, 15);
+            });
+        }
+        
+        // Funzione per disegnare il giocatore
+        function drawPlayer() {
+            // Corpo
+            ctx.fillStyle = '#FF6B35';
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // Testa
+            ctx.fillStyle = '#FFB6C1';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2, player.y - 8, 10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Occhi (cambiano posizione in base alla direzione)
+            ctx.fillStyle = '#000';
+            if (player.direction === 1) { // Guarda a destra
+                ctx.fillRect(player.x + player.width/2 - 1, player.y - 10, 2, 2);
+                ctx.fillRect(player.x + player.width/2 + 3, player.y - 10, 2, 2);
+            } else { // Guarda a sinistra
+                ctx.fillRect(player.x + player.width/2 - 5, player.y - 10, 2, 2);
+                ctx.fillRect(player.x + player.width/2 - 1, player.y - 10, 2, 2);
+            }
+            
+            // Braccia
+            ctx.fillStyle = '#FFB6C1';
+            ctx.fillRect(player.x - 5, player.y + 8, 5, 15);
+            ctx.fillRect(player.x + player.width, player.y + 8, 5, 15);
+            
+            // Gambe
+            ctx.fillRect(player.x + 3, player.y + player.height, 6, 12);
+            ctx.fillRect(player.x + 16, player.y + player.height, 6, 12);
+        }
+        
+        // Funzione per disegnare i proiettili migliorata
+        function drawBullets() {
+            bullets.forEach(bullet => {
+                // Proiettile principale
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, bullet.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Effetto scintilla
+                ctx.fillStyle = '#FFA500';
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, bullet.size / 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Scia luminosa (direzione corretta)
+                ctx.fillStyle = 'rgba(255, 215, 0, 0.3)';
+                ctx.beginPath();
+                let trailX = bullet.direction === 1 ? bullet.x - 8 : bullet.x + 8;
+                ctx.arc(trailX, bullet.y, bullet.size * 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+        
+        // Funzione per disegnare i dinosauri
+        function drawDinosaurs() {
+            dinosaurs.forEach(dino => {
+                // Corpo del dinosauro
+                ctx.fillStyle = dino.color;
+                ctx.fillRect(dino.x, dino.y, dino.width, dino.height);
+                
+                // Testa
+                ctx.fillStyle = dino.headColor;
+                ctx.fillRect(dino.x + dino.width - 25, dino.y - 15, 35, 25);
+                
+                // Occhio rosso minaccioso
+                ctx.fillStyle = '#FF0000';
+                ctx.beginPath();
+                ctx.arc(dino.x + dino.width - 12, dino.y - 8, 5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Denti
+                ctx.fillStyle = '#FFFFFF';
+                for(let i = 0; i < 5; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(dino.x + dino.width - 20 + i * 6, dino.y - 12);
+                    ctx.lineTo(dino.x + dino.width - 17 + i * 6, dino.y - 5);
+                    ctx.lineTo(dino.x + dino.width - 14 + i * 6, dino.y - 12);
+                    ctx.fill();
+                }
+                
+                // Coda
+                ctx.fillStyle = dino.color;
+                ctx.fillRect(dino.x - 40, dino.y + 25, 50, 18);
+                
+                // Zampe
+                ctx.fillRect(dino.x + 8, dino.y + dino.height, 15, 18);
+                ctx.fillRect(dino.x + dino.width - 23, dino.y + dino.height, 15, 18);
+            });
+        }
+        
+        // Funzione per creare un nuovo dinosauro
+        function spawnDinosaur() {
+            const config = levelConfigs[currentLevel];
+            let colors = [
+                {body: '#228B22', head: '#32CD32'}, // Verde
+                {body: '#8B4513', head: '#A0522D'},  // Marrone
+                {body: '#800080', head: '#9932CC'},   // Viola
+                {body: '#FF4500', head: '#FF6347'},   // Rosso
+                {body: '#4169E1', head: '#6495ED'}    // Blu
+            ];
+            
+            // Spawna più dinosauri per livelli avanzati
+            for (let i = 0; i < config.dinoCount; i++) {
+                let colorSet = colors[Math.floor(Math.random() * colors.length)];
+                
+                // Spawna dinosauri da lati casuali per rendere più difficile
+                let spawnSide = Math.random();
+                let spawnX, spawnY;
+                
+                if (spawnSide < 0.5) {
+                    // Spawn da destra
+                    spawnX = canvas.width + 50 + (i * 100);
+                    spawnY = 220;
+                } else {
+                    // Spawn da sinistra
+                    spawnX = -120 - (i * 100);
+                    spawnY = 220;
+                }
+                
+                dinosaurs.push({
+                    x: spawnX,
+                    y: spawnY,
+                    width: 70,
+                    height: 95,
+                    speed: config.dinoSpeed + Math.random() * 0.5,
+                    color: colorSet.body,
+                    headColor: colorSet.head
+                });
+            }
+        }
+        
+        // Funzione per sparare migliorata
+        function shoot() {
+            const now = Date.now();
+            if (now - lastShot > 150) { // Limite di fuoco ridotto per migliore responsività
+                let bulletX, bulletSpeed;
+                
+                if (player.direction === 1) { // Spara a destra
+                    bulletX = player.x + player.width + 5;
+                    bulletSpeed = 10;
+                } else { // Spara a sinistra
+                    bulletX = player.x - 5;
+                    bulletSpeed = -10;
+                }
+                
+                bullets.push({
+                    x: bulletX,
+                    y: player.y + player.height / 2,
+                    speed: bulletSpeed,
+                    size: 4,
+                    direction: player.direction
+                });
+                lastShot = now;
+            }
+        }
+        
+        // Funzione per aggiornare il giocatore
+        function updatePlayer() {
+            // Movimento orizzontale e aggiornamento direzione
+            if (keys['ArrowLeft'] && player.x > 0) {
+                player.x -= player.speed;
+                player.direction = -1; // Guarda a sinistra
+            }
+            if (keys['ArrowRight'] && player.x < canvas.width - player.width) {
+                player.x += player.speed;
+                player.direction = 1; // Guarda a destra
+            }
+            
+            // Aggiorna direzione anche quando non si muove ma si preme un tasto
+            if (keys['ArrowLeft']) {
+                player.direction = -1;
+            }
+            if (keys['ArrowRight']) {
+                player.direction = 1;
+            }
+            
+            // Salto
+            if (keys[' '] && player.onGround) {
+                player.velocityY = -22;
+                player.onGround = false;
+            }
+            
+            // Sparo
+            if (keys['x']) {
+                shoot();
+            }
+            
+            // Gravità
+            player.velocityY += 1.0;
+            player.y += player.velocityY;
+            
+            // Controllo del terreno
+            if (player.y >= 300) {
+                player.y = 300;
+                player.velocityY = 0;
+                player.onGround = true;
+            }
+        }
+        
+        // Funzione per aggiornare i proiettili
+        function updateBullets() {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                bullets[i].x += bullets[i].speed;
+                
+                // Rimuovi proiettili fuori schermo (sia a destra che a sinistra)
+                if (bullets[i].x > canvas.width || bullets[i].x < -10) {
+                    bullets.splice(i, 1);
+                }
+            }
+        }
+        
+        // Funzione per aggiornare i dinosauri con inseguimento
+        function updateDinosaurs() {
+            // Muovi i dinosauri esistenti con AI di inseguimento
+            for (let i = dinosaurs.length - 1; i >= 0; i--) {
+                let dino = dinosaurs[i];
+                
+                // Calcola la direzione verso il giocatore
+                let playerCenterX = player.x + player.width / 2;
+                let playerCenterY = player.y + player.height / 2;
+                let dinoCenterX = dino.x + dino.width / 2;
+                let dinoCenterY = dino.y + dino.height / 2;
+                
+                // Calcola la distanza
+                let dx = playerCenterX - dinoCenterX;
+                let dy = playerCenterY - dinoCenterY;
+                let distance = Math.sqrt(dx * dx + dy * dy);
+                
+                // Movimento intelligente del dinosauro
+                if (distance > 10) { // Evita divisione per zero
+                    // Normalizza la direzione
+                    dx = dx / distance;
+                    dy = dy / distance;
+                    
+                    // Movimento verso il giocatore
+                    dino.x += dx * dino.speed;
+                    
+                    // Movimento verticale limitato per mantenere i dinosauri sul terreno
+                    if (dino.y > 200 && dy < 0) { // Può salire solo se è sotto il livello 200
+                        dino.y += dy * dino.speed * 0.5;
+                    } else if (dino.y < 240 && dy > 0) { // Può scendere solo se è sopra il livello 240
+                        dino.y += dy * dino.speed * 0.5;
+                    }
+                }
+                
+                // Mantieni i dinosauri nel terreno di gioco
+                if (dino.y < 200) dino.y = 200;
+                if (dino.y > 240) dino.y = 240;
+                
+                // Rimuovi dinosauri troppo lontani (per performance)
+                if (distance > 1000) {
+                    dinosaurs.splice(i, 1);
+                }
+            }
+            
+            // Spawna nuovi dinosauri
+            const config = levelConfigs[currentLevel];
+            if (Date.now() - lastDinoSpawn > config.spawnRate + Math.random() * 1000) {
+                spawnDinosaur();
+                lastDinoSpawn = Date.now();
+            }
+        }
+        
+        // Funzione per controllare le collisioni
+        function checkCollisions() {
+            // Collisioni proiettili-dinosauri migliorata
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                if (!bullets[i]) continue;
+                
+                for (let j = dinosaurs.length - 1; j >= 0; j--) {
+                    if (!dinosaurs[j]) continue;
+                    
+                    let bullet = bullets[i];
+                    let dino = dinosaurs[j];
+                    
+                    // Controllo collisione più preciso
+                    if (bullet.x >= dino.x - bullet.size &&
+                        bullet.x <= dino.x + dino.width + bullet.size &&
+                        bullet.y >= dino.y - bullet.size &&
+                        bullet.y <= dino.y + dino.height + bullet.size) {
+                        
+                        // Dinosauro colpito!
+                        dinosaurs.splice(j, 1);
+                        bullets.splice(i, 1);
+                        score += 100; // Bonus per aver ucciso un dinosauro
+                        levelScore += 100;
+                        break;
+                    }
+                }
+            }
+            
+            // Collisioni giocatore-dinosauri
+            dinosaurs.forEach((dino, index) => {
+                if (player.x < dino.x + dino.width &&
+                    player.x + player.width > dino.x &&
+                    player.y < dino.y + dino.height &&
+                    player.y + player.height > dino.y) {
+                    
+                    // Collisione rilevata
+                    lives--;
+                    updateUI();
+                    
+                    // Rimuovi il dinosauro che ha colpito
+                    dinosaurs.splice(index, 1);
+                    
+                    if (lives <= 0) {
+                        gameOver();
+                    } else {
+                        // Respawn sicuro del giocatore
+                        player.x = 50;
+                        player.y = 300;
+                        player.velocityY = 0;
+                        player.onGround = true;
+                    }
+                }
+            });
+        }
+        
+        // Funzione per aggiornare l'interfaccia
+        function updateUI() {
+            document.getElementById('level').textContent = currentLevel;
+            document.getElementById('score').textContent = score;
+            document.getElementById('lives').textContent = lives;
+        }
+        
+        // Funzione per avanzare di livello
+        function checkLevelUp() {
+            const pointsNeeded = currentLevel * 1000;
+            if (levelScore >= pointsNeeded && currentLevel < maxLevel) {
+                currentLevel++;
+                levelScore = 0;
+                lives = Math.min(lives + 1, 5); // Bonus vita
+                
+                // Messaggio di livello completato
+                showLevelMessage(`Livello ${currentLevel - 1} Completato!`, `Benvenuto nel ${levelConfigs[currentLevel].name}`);
+                
+                updateUI();
+            }
+        }
+        
+        // Funzione per mostrare messaggi di livello
+        function showLevelMessage(title, subtitle) {
+            const messageDiv = document.createElement('div');
+            messageDiv.style.cssText = `
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(0, 0, 0, 0.9);
+                color: #FFD700;
+                padding: 30px;
+                border-radius: 15px;
+                border: 3px solid #FFD700;
+                text-align: center;
+                z-index: 20;
+                font-family: Arial, sans-serif;
+            `;
+            messageDiv.innerHTML = `
+                <h2 style="margin: 0 0 10px 0; font-size: 24px;">${title}</h2>
+                <p style="margin: 0; font-size: 16px;">${subtitle}</p>
+            `;
+            
+            document.querySelector('.game-container').appendChild(messageDiv);
+            
+            setTimeout(() => {
+                messageDiv.remove();
+            }, 2000);
+        }
+        
+        // Funzione Game Over
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            
+            // Messaggio speciale se hai completato tutti i livelli
+            if (currentLevel === maxLevel) {
+                document.querySelector('#gameOver h2').textContent = '🎉 HAI VINTO! 🎉';
+                document.querySelector('#gameOver p').textContent = 'Hai completato tutti i livelli di Contursi!';
+            }
+            
+            document.getElementById('gameOver').style.display = 'block';
+        }
+        
+        // Funzione per riavviare il gioco
+        function restartGame() {
+            score = 0;
+            lives = 3;
+            currentLevel = 1;
+            levelScore = 0;
+            gameRunning = true;
+            player.x = 100;
+            player.y = 300;
+            player.velocityY = 0;
+            player.onGround = true;
+            player.direction = 1; // Ripristina direzione a destra
+            dinosaurs = [];
+            bullets = [];
+            lastDinoSpawn = Date.now();
+            lastShot = 0;
+            keys = {};
+            updateKeyIndicators();
+            document.getElementById('gameOver').style.display = 'none';
+            
+            // Ripristina messaggi originali
+            document.querySelector('#gameOver h2').textContent = 'Game Over!';
+            document.querySelector('#gameOver p').textContent = 'I dinosauri ti hanno catturato!';
+            
+            updateUI();
+        }
+        
+        // Loop principale del gioco
+        function gameLoop() {
+            if (gameRunning) {
+                // Pulisci il canvas
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Disegna tutto
+                drawBackground();
+                drawCaves();
+                drawPlayer();
+                drawDinosaurs();
+                drawBullets();
+                
+                // Aggiorna la logica del gioco
+                updatePlayer();
+                updateDinosaurs();
+                updateBullets();
+                checkCollisions();
+                
+                // Aggiorna indicatori visivi
+                updateKeyIndicators();
+                
+                // Incrementa il punteggio
+                score++;
+                levelScore++;
+                
+                if (score % 60 === 0) { // Aggiorna UI ogni secondo circa
+                    updateUI();
+                    checkLevelUp();
+                }
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Event listeners per i controlli da tastiera - SISTEMA COMPLETAMENTE NUOVO
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            switch(e.code) {
+                case 'ArrowLeft':
+                case 'KeyA':
+                    keys['ArrowLeft'] = true;
+                    e.preventDefault();
+                    break;
+                case 'ArrowRight':
+                case 'KeyD':
+                    keys['ArrowRight'] = true;
+                    e.preventDefault();
+                    break;
+                case 'Space':
+                case 'ArrowUp':
+                case 'KeyW':
+                    keys[' '] = true;
+                    e.preventDefault();
+                    break;
+                case 'KeyX':
+                case 'KeyZ':
+                    keys['x'] = true;
+                    e.preventDefault();
+                    break;
+            }
+            
+            updateKeyIndicators();
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            if (!gameRunning) return;
+            
+            switch(e.code) {
+                case 'ArrowLeft':
+                case 'KeyA':
+                    keys['ArrowLeft'] = false;
+                    e.preventDefault();
+                    break;
+                case 'ArrowRight':
+                case 'KeyD':
+                    keys['ArrowRight'] = false;
+                    e.preventDefault();
+                    break;
+                case 'Space':
+                case 'ArrowUp':
+                case 'KeyW':
+                    keys[' '] = false;
+                    e.preventDefault();
+                    break;
+                case 'KeyX':
+                case 'KeyZ':
+                    keys['x'] = false;
+                    e.preventDefault();
+                    break;
+            }
+            
+            updateKeyIndicators();
+        });
+        
+        // Inizializza il gioco
+        updateUI();
+        lastDinoSpawn = Date.now();
+        gameLoop();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96472ae7524fed1f',t:'MTc1MzM5OTQzMC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
